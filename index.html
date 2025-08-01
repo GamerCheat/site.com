@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>زیبایی پلاس - لوازم آرایشی و بهداشتی</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'vazir': ['Vazir', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazir:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazir', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .product-card:hover { transform: translateY(-5px); transition: all 0.3s ease; }
+        .hero-pattern { background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+        .cart-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ec4899;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .cart-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            display: none;
+        }
+        .cart-sidebar {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            z-index: 1001;
+            transition: right 0.3s ease;
+            overflow-y: auto;
+        }
+        .cart-sidebar.open {
+            right: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Cart Overlay -->
+    <div class="cart-overlay" id="cartOverlay"></div>
+    
+    <!-- Cart Sidebar -->
+    <div class="cart-sidebar" id="cartSidebar">
+        <div class="p-6 border-b">
+            <div class="flex justify-between items-center">
+                <h2 class="text-2xl font-bold text-gray-800">سبد خرید</h2>
+                <button id="closeCart" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <div id="cartItems" class="p-6">
+            <div class="text-center text-gray-500 py-8" id="emptyCart">
+                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 5M7 13l2.5 5m0 0h8"/>
+                </svg>
+                <p>سبد خرید شما خالی است</p>
+            </div>
+        </div>
+        
+        <div class="border-t p-6" id="cartFooter" style="display: none;">
+            <div class="mb-4">
+                <div class="flex justify-between items-center text-lg font-semibold">
+                    <span>مجموع:</span>
+                    <span id="cartTotal" class="text-pink-600">۰ تومان</span>
+                </div>
+            </div>
+            <button id="checkoutBtn" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-lg font-semibold transition-colors">
+                تکمیل خرید
+            </button>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkoutModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-6">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-2">خرید موفق!</h3>
+                <p class="text-gray-600">سفارش شما با موفقیت ثبت شد</p>
+            </div>
+            
+            <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-gray-600">شماره سفارش:</span>
+                    <span class="font-semibold" id="orderNumber">#12345</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">مبلغ کل:</span>
+                    <span class="font-semibold text-pink-600" id="finalTotal">۰ تومان</span>
+                </div>
+            </div>
+            
+            <button id="closeCheckout" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-lg font-semibold transition-colors">
+                بازگشت به فروشگاه
+            </button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="gradient-bg shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <div class="bg-white bg-opacity-20 p-2 rounded-full">
+                        <svg class="w-8 h-8 text-gray-800" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.94-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-bold text-white drop-shadow-lg">زیبایی پلاس</h1>
+                </div>
+                <nav class="hidden md:flex space-x-8 space-x-reverse">
+                    <a href="#home" class="text-white hover:text-pink-200 transition-colors font-medium drop-shadow">خانه</a>
+                    <a href="#products" class="text-white hover:text-pink-200 transition-colors font-medium drop-shadow">محصولات</a>
+                    <a href="#about" class="text-white hover:text-pink-200 transition-colors font-medium drop-shadow">درباره ما</a>
+                    <a href="#contact" class="text-white hover:text-pink-200 transition-colors font-medium drop-shadow">تماس</a>
+                </nav>
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <button id="cartBtn" class="bg-white bg-opacity-20 p-2 rounded-full hover:bg-opacity-30 transition-all relative">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 5M7 13l2.5 5m0 0h8"/>
+                        </svg>
+                        <span id="cartBadge" class="cart-badge" style="display: none;">0</span>
+                    </button>
+                    <button class="md:hidden">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="home" class="bg-gradient-to-r from-purple-900 to-pink-800 hero-pattern text-white py-20">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-5xl font-bold mb-6 text-white drop-shadow-lg">زیبایی طبیعی شما</h2>
+            <p class="text-xl mb-8 max-w-2xl mx-auto text-white drop-shadow">بهترین محصولات آرایشی و بهداشتی با کیفیت بالا و قیمت مناسب</p>
+            <div class="flex justify-center space-x-4 space-x-reverse">
+                <button class="bg-pink-500 hover:bg-pink-600 px-8 py-3 rounded-full font-semibold transition-all transform hover:scale-105">
+                    مشاهده محصولات
+                </button>
+                <button class="border-2 border-white hover:bg-white hover:text-purple-600 px-8 py-3 rounded-full font-semibold transition-all">
+                    درباره ما
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section class="py-16 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="text-center p-6">
+                    <div class="bg-pink-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-pink-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2">کیفیت برتر</h3>
+                    <p class="text-gray-600">محصولات با بالاترین کیفیت و استانداردهای جهانی</p>
+                </div>
+                <div class="text-center p-6">
+                    <div class="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-purple-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2">تضمین اصالت</h3>
+                    <p class="text-gray-600">تمام محصولات اصل و با ضمانت کامل</p>
+                </div>
+                <div class="text-center p-6">
+                    <div class="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2">ارسال سریع</h3>
+                    <p class="text-gray-600">ارسال رایگان در کمترین زمان ممکن</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Products Section -->
+    <section id="products" class="py-16 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-800 mb-4">محصولات پرفروش</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">مجموعه‌ای از بهترین محصولات آرایشی و بهداشتی برای زیبایی شما</p>
+            </div>
+            
+            <!-- Product Categories -->
+            <div class="flex justify-center mb-8">
+                <div class="bg-white rounded-full p-2 shadow-lg">
+                    <button class="px-6 py-2 rounded-full bg-pink-500 text-white font-semibold">همه</button>
+                    <button class="px-6 py-2 rounded-full hover:bg-gray-100 transition-colors">آرایشی</button>
+                    <button class="px-6 py-2 rounded-full hover:bg-gray-100 transition-colors">بهداشتی</button>
+                    <button class="px-6 py-2 rounded-full hover:bg-gray-100 transition-colors">مراقبت پوست</button>
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6" id="products-grid">
+                <!-- آرایشی Products -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden product-card" data-category="آرایشی">
+                    <div class="bg-gradient-to-br from-pink-200 to-purple-200 h-48 flex items-center justify-center">
+                        <div class="text-6xl">💄</div>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="font-semibold text-lg mb-2">رژ لب مات</h3>
+                        <p class="text-gray-600 text-sm mb-3">رژ لب با دوام بالا و رنگ‌های متنوع</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-pink-600" data-price="250000">۲۵۰,۰۰۰ تومان</span>
+                            <button class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-colors add-to-cart">
+                                افزودن
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden product-card" data-category="آرایشی">
+                    <div class="bg-gradient-to-br from-purple-200 to-indigo-200 h-48 flex items-center justify-center">
+                        <div class="text-6xl">👁️</div>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="font-semibold text-lg mb-2">ریمل ضد آب</h3>
+                        <p class="text-gray-600 text-sm mb-3">ریمل با فرمول ضد آب و حجم دهنده</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-pink-600" data-price="320000">۳۲۰,۰۰۰ تومان</span>
+                            <button class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-colors add-to-cart">
+                                افزودن
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- مراقبت پوست Products -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden product-card" data-category="مراقبت پوست">
+                    <div class="bg-gradient-to-br from-blue-200 to-cyan-200 h-48 flex items-center justify-center">
+                        <div class="text-6xl">🧴</div>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="font-semibold text-lg mb-2">کرم مرطوب کننده</h3>
+                        <p class="text-gray-600 text-sm mb-3">کرم مرطوب کننده برای انواع پوست</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-pink-600" data-price="380000">۳۸۰,۰۰۰ تومان</span>
+                            <button class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-colors add-to-cart">
+                                افزودن
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden product-card" data-category="مراقبت پوست">
+                    <div class="bg-gradient-to-br from-green-200 to-teal-200 h-48 flex items-center justify-center">
+                        <div class="text-6xl">🌿</div>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="font-semibold text-lg mb-2">ماسک صورت</h3>
+                        <p class="text-gray-600 text-sm mb-3">ماسک طبیعی برای تغذیه پوست</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-pink-600" data-price="190000">۱۹۰,۰۰۰ تومان</span>
+                            <button class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-colors add-to-cart">
+                                افزودن
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden product-card" data-category="مراقبت پوست">
+                    <div class="bg-gradient-to-br from-orange-200 to-red-200 h-48 flex items-center justify-center">
+                        <div class="text-6xl">☀️</div>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="font-semibold text-lg mb-2">کرم ضد آفتاب</h3>
+                        <p class="text-gray-600 text-sm mb-3">محافظت SPF50 برای پوست حساس</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-pink-600" data-price="450000">۴۵۰,۰۰۰ تومان</span>
+                            <button class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-colors add-to-cart">
+                                افزودن
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بهداشتی Products -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden product-card" data-category="بهداشتی">
+                    <div class="bg-gradient-to-br from-yellow-200 to-orange-200 h-48 flex items-center justify-center">
+                        <div class="text-6xl">🧼</div>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="font-semibold text-lg mb-2">صابون طبیعی</h3>
+                        <p class="text-gray-600 text-sm mb-3">صابون گیاهی برای پاکسازی ملایم</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-pink-600" data-price="120000">۱۲۰,۰۰۰ تومان</span>
+                            <button class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-colors add-to-cart">
+                                افزودن
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden product-card" data-category="بهداشتی">
+                    <div class="bg-gradient-to-br from-teal-200 to-blue-200 h-48 flex items-center justify-center">
+                        <div class="text-6xl">🧴</div>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="font-semibold text-lg mb-2">شامپو ارگانیک</h3>
+                        <p class="text-gray-600 text-sm mb-3">شامپو طبیعی برای تقویت مو</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-pink-600" data-price="280000">۲۸۰,۰۰۰ تومان</span>
+                            <button class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-colors add-to-cart">
+                                افزودن
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden product-card" data-category="بهداشتی">
+                    <div class="bg-gradient-to-br from-rose-200 to-pink-200 h-48 flex items-center justify-center">
+                        <div class="text-6xl">🤲</div>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="font-semibold text-lg mb-2">کرم دست</h3>
+                        <p class="text-gray-600 text-sm mb-3">کرم مرطوب کننده دست با عصاره گل رز</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-bold text-pink-600" data-price="150000">۱۵۰,۰۰۰ تومان</span>
+                            <button class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-colors add-to-cart">
+                                افزودن
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="py-16 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 class="text-4xl font-bold text-gray-800 mb-6">درباره زیبایی پلاس</h2>
+                    <p class="text-gray-600 mb-6 leading-relaxed">
+                        ما در زیبایی پلاس با بیش از ۱۰ سال تجربه در زمینه لوازم آرایشی و بهداشتی، 
+                        متعهد به ارائه بهترین محصولات با کیفیت‌ترین برندهای جهانی هستیم.
+                    </p>
+                    <p class="text-gray-600 mb-8 leading-relaxed">
+                        هدف ما کمک به شما برای داشتن پوستی سالم و زیبا با استفاده از محصولات طبیعی و مرغوب است.
+                    </p>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-pink-600 mb-2">۱۰+</div>
+                            <div class="text-gray-600">سال تجربه</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-pink-600 mb-2">۵۰۰+</div>
+                            <div class="text-gray-600">محصول متنوع</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gradient-to-br from-pink-100 to-purple-100 rounded-2xl p-8 text-center">
+                    <div class="text-8xl mb-4">✨</div>
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-4">زیبایی طبیعی</h3>
+                    <p class="text-gray-600">با محصولات طبیعی و ارگانیک ما، زیبایی واقعی خود را کشف کنید</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-16 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-800 mb-4">تماس با ما</h2>
+                <p class="text-gray-600">سوالی دارید؟ ما اینجا هستیم تا کمکتان کنیم</p>
+            </div>
+            
+            <div class="max-w-2xl mx-auto">
+                <div class="space-y-6">
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <div class="flex items-center space-x-4 space-x-reverse">
+                            <div class="bg-pink-100 p-3 rounded-full">
+                                <svg class="w-6 h-6 text-pink-600" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-800">آدرس</h4>
+                                <p class="text-gray-600">تهران، خیابان ولیعصر، پلاک ۱۲۳</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <div class="flex items-center space-x-4 space-x-reverse">
+                            <div class="bg-blue-100 p-3 rounded-full">
+                                <svg class="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-800">تلفن</h4>
+                                <p class="text-gray-600">۰۲۱-۱۲۳۴۵۶۷۸</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <div class="flex items-center space-x-4 space-x-reverse">
+                            <div class="bg-green-100 p-3 rounded-full">
+                                <svg class="w-6 h-6 text-green-600" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-800">ایمیل</h4>
+                                <p class="text-gray-600">info@zibayi-plus.com</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-4 gap-8">
+                <div>
+                    <h3 class="text-xl font-semibold mb-4">زیبایی پلاس</h3>
+                    <p class="text-gray-400 mb-4">بهترین محصولات آرایشی و بهداشتی برای زیبایی شما</p>
+                    <div class="flex space-x-4 space-x-reverse">
+                        <a href="#" class="bg-gray-700 hover:bg-gray-600 p-2 rounded-full transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/>
+                            </svg>
+                        </a>
+                        <a href="#" class="bg-gray-700 hover:bg-gray-600 p-2 rounded-full transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.174-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24.009 12.017 24.009c6.624 0 11.99-5.367 11.99-11.988C24.007 5.367 18.641.001.012.001z"/>
+                            </svg>
+                        </a>
+                        <a href="#" class="bg-gray-700 hover:bg-gray-600 p-2 rounded-full transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">دسته‌بندی محصولات</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">آرایش صورت</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">مراقبت پوست</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">مراقبت مو</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">عطر و ادکلن</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">خدمات</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">مشاوره رایگان</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">ارسال رایگان</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">ضمانت بازگشت</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">پشتیبانی ۲۴/۷</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">خبرنامه</h4>
+                    <p class="text-gray-400 mb-4">از جدیدترین محصولات و تخفیف‌ها باخبر شوید</p>
+                    <div class="flex">
+                        <input type="email" placeholder="ایمیل شما" class="flex-1 px-4 py-2 rounded-r-lg border-0 text-gray-800">
+                        <button class="bg-pink-500 hover:bg-pink-600 px-4 py-2 rounded-l-lg transition-colors">
+                            عضویت
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; ۱۴۰۳ زیبایی پلاس. تمام حقوق محفوظ است.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Shopping cart functionality
+        let cart = [];
+        
+        function updateCartUI() {
+            const cartBadge = document.getElementById('cartBadge');
+            const cartItems = document.getElementById('cartItems');
+            const cartTotal = document.getElementById('cartTotal');
+            const cartFooter = document.getElementById('cartFooter');
+            
+            // Update badge
+            if (cart.length > 0) {
+                cartBadge.style.display = 'flex';
+                cartBadge.textContent = cart.length;
+            } else {
+                cartBadge.style.display = 'none';
+            }
+            
+            // Clear existing content first
+            cartItems.innerHTML = '';
+            
+            // Update cart items
+            if (cart.length === 0) {
+                cartFooter.style.display = 'none';
+                cartItems.innerHTML = `
+                    <div class="text-center text-gray-500 py-8">
+                        <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 5M7 13l2.5 5m0 0h8"/>
+                        </svg>
+                        <p>سبد خرید شما خالی است</p>
+                    </div>
+                `;
+            } else {
+                cartFooter.style.display = 'block';
+                
+                let total = 0;
+                
+                cart.forEach((item, index) => {
+                    total += item.price;
+                    
+                    const cartItemDiv = document.createElement('div');
+                    cartItemDiv.className = 'flex items-center justify-between p-4 border-b';
+                    cartItemDiv.innerHTML = `
+                        <div class="flex items-center space-x-3 space-x-reverse">
+                            <div class="text-2xl">${item.emoji}</div>
+                            <div>
+                                <h4 class="font-semibold">${item.name}</h4>
+                                <p class="text-pink-600 font-semibold">${item.price.toLocaleString()} تومان</p>
+                            </div>
+                        </div>
+                        <button class="remove-item text-red-500 hover:text-red-700" data-index="${index}">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    `;
+                    
+                    // Add event listener to the remove button
+                    const removeBtn = cartItemDiv.querySelector('.remove-item');
+                    removeBtn.addEventListener('click', function() {
+                        removeFromCart(index);
+                    });
+                    
+                    cartItems.appendChild(cartItemDiv);
+                });
+                
+                cartTotal.textContent = `${total.toLocaleString()} تومان`;
+            }
+        }
+        
+        function addToCart(name, price, emoji) {
+            cart.push({ name, price, emoji });
+            updateCartUI();
+        }
+        
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+        
+        // Cart sidebar functionality
+        const cartBtn = document.getElementById('cartBtn');
+        const cartSidebar = document.getElementById('cartSidebar');
+        const cartOverlay = document.getElementById('cartOverlay');
+        const closeCart = document.getElementById('closeCart');
+        
+        cartBtn.addEventListener('click', () => {
+            cartSidebar.classList.add('open');
+            cartOverlay.style.display = 'block';
+        });
+        
+        closeCart.addEventListener('click', () => {
+            cartSidebar.classList.remove('open');
+            cartOverlay.style.display = 'none';
+        });
+        
+        cartOverlay.addEventListener('click', () => {
+            cartSidebar.classList.remove('open');
+            cartOverlay.style.display = 'none';
+        });
+        
+        // Checkout functionality
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const checkoutModal = document.getElementById('checkoutModal');
+        const closeCheckout = document.getElementById('closeCheckout');
+        const orderNumber = document.getElementById('orderNumber');
+        const finalTotal = document.getElementById('finalTotal');
+        
+        checkoutBtn.addEventListener('click', () => {
+            if (cart.length > 0) {
+                const total = cart.reduce((sum, item) => sum + item.price, 0);
+                const orderNum = Math.floor(Math.random() * 100000) + 10000;
+                
+                orderNumber.textContent = `#${orderNum}`;
+                finalTotal.textContent = `${total.toLocaleString()} تومان`;
+                
+                checkoutModal.classList.remove('hidden');
+                
+                // Clear cart after successful checkout
+                cart = [];
+                updateCartUI();
+                
+                // Close cart sidebar
+                cartSidebar.classList.remove('open');
+                cartOverlay.style.display = 'none';
+            }
+        });
+        
+        closeCheckout.addEventListener('click', () => {
+            checkoutModal.classList.add('hidden');
+        });
+
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Product category filtering
+        const categoryButtons = document.querySelectorAll('section#products .bg-white.rounded-full button');
+        const productCards = document.querySelectorAll('.product-card');
+        
+        categoryButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Remove active class from all buttons
+                categoryButtons.forEach(btn => {
+                    btn.classList.remove('bg-pink-500', 'text-white');
+                    btn.classList.add('hover:bg-gray-100');
+                });
+                
+                // Add active class to clicked button
+                this.classList.add('bg-pink-500', 'text-white');
+                this.classList.remove('hover:bg-gray-100');
+                
+                // Filter products
+                const selectedCategory = this.textContent.trim();
+                
+                productCards.forEach(card => {
+                    if (selectedCategory === 'همه') {
+                        card.style.display = 'block';
+                    } else {
+                        const cardCategory = card.getAttribute('data-category');
+                        if (cardCategory === selectedCategory) {
+                            card.style.display = 'block';
+                        } else {
+                            card.style.display = 'none';
+                        }
+                    }
+                });
+            });
+        });
+
+        // Add to cart functionality for products
+        document.querySelectorAll('.add-to-cart').forEach(button => {
+            button.addEventListener('click', function() {
+                const productCard = this.closest('.product-card');
+                const productName = productCard.querySelector('h3').textContent;
+                const priceElement = productCard.querySelector('[data-price]');
+                const price = parseInt(priceElement.getAttribute('data-price'));
+                const emoji = productCard.querySelector('.text-6xl').textContent;
+                
+                // Add to cart
+                addToCart(productName, price, emoji);
+                
+                // Change button text temporarily
+                const originalText = this.textContent;
+                this.textContent = 'اضافه شد!';
+                this.classList.add('bg-green-500');
+                this.classList.remove('bg-pink-500', 'hover:bg-pink-600');
+                
+                // Reset after 2 seconds
+                setTimeout(() => {
+                    this.textContent = originalText;
+                    this.classList.remove('bg-green-500');
+                    this.classList.add('bg-pink-500', 'hover:bg-pink-600');
+                }, 2000);
+            });
+        });
+
+        // Newsletter subscription
+        document.querySelector('footer form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = this.querySelector('input[type="email"]').value;
+            if (email) {
+                alert('با موفقیت در خبرنامه عضو شدید!');
+                this.reset();
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9687dbb4303845dd',t:'MTc1NDA3Nzc2MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
